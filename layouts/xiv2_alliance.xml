@@ -32,6 +32,18 @@
                 <pos>-6,-6</pos>
             </background>
             <listItem>
+                <buffIcons>
+                    <alignRight>false</alignRight>
+                    <color>#FFFFFFFF</color>
+                    <enabled>true</enabled>
+                    <numIconsByRow>6,0</numIconsByRow>
+                    <offsetByRow>0,0</offsetByRow>
+                    <path>assets/buffIcons/</path>
+                    <pos>38,32</pos>
+                    <size>11,11</size>
+                    <spacing>0,1</spacing>
+                    <zOrder>8</zOrder>
+                </buffIcons>
                 <enabled>true</enabled>
                 <hp>
                     <bar>

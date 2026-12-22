@@ -93,6 +93,7 @@ function player:merge(other)
 
     if other.buffs ~= nil then self.buffs = other.buffs end
     if other.filteredBuffs ~= nil then self.filteredBuffs = other.filteredBuffs end
+    self.trackedVersion = nil -- forces an update from the buff tracker
 
     if other.isLeader ~= nil then self.isLeader = other.isLeader end
     if other.isAllianceLeader ~= nil then self.isAllianceLeader = other.isAllianceLeader end
@@ -231,7 +232,7 @@ function player:updateJobFromPacket(packet)
     end
 end
 
-function player:createSetupData(job, subJob, isMainParty)
+function player:createSetupData(job, subJob, hasBuffs)
     self.hp = math.random(500,2500)
     self.mp = math.random(500,1500)
     self.tp = math.random(0,3000)
@@ -255,7 +256,7 @@ function player:createSetupData(job, subJob, isMainParty)
 
     self.buffs = {}
 
-    if isMainParty then
+    if hasBuffs then
         for i = 1, const.maxBuffs do
             self.buffs[i] = math.random(1, 631)
         end

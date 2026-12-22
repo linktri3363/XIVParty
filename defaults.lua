@@ -70,7 +70,9 @@ local defaults = {
     buffs = {
         filters = '', -- semicolon separated list of buff IDs to filter (e.g. '618;123;')
         filterMode = 'blacklist', -- 'blacklist' or 'whitelist', both use the same filter list
-        customOrder = true -- sort buffs by a custom order defined in buffOrder.lua
+        customOrder = true, -- sort buffs by a custom order defined in buffOrder.lua
+        trackTrusts = true, -- estimate the buffs of trusts from battle messages
+        trackAlliance = true -- estimate the buffs of alliance members from battle messages
     }
 }
 

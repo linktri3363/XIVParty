@@ -32,6 +32,7 @@ local res = require('resources')
 -- imports
 local classes = require('classes')
 local player = require('player')
+local buffTracker = require('buffTracker')
 local utils = require('utils')
 
 -- create the class
@@ -41,6 +42,8 @@ local partyKeys = { 'p%i', 'a1%i', 'a2%i' }
 
 function model:init()
     -- NOTE: in lua list indices start with 1. when forced to index 0, iterating with :it() will work but out of order
+
+    self.buffTracker = buffTracker.new() -- estimates buffs of trusts and alliance members
 
     self.allPlayers = T{} -- unordered list of all players that we ever received data for
 
@@ -84,10 +87,42 @@ function model:updatePlayers()
             end
 
             self.parties[idx][i % 6] = foundPlayer
+            self:updateTrackedBuffs(foundPlayer, idx)
         else
             self.parties[idx][i % 6] = nil
         end
     end
+end
+
+-- the server does not send buffs of trusts and alliance members, use the estimate from the buff tracker instead
+function model:updateTrackedBuffs(p, partyIndex)
+    if not p or p.isMainPlayer or not p.id or p.id <= 0 then return end
+
+    local isTrust = p.isTrust and partyIndex == 0
+    local isTracked = (isTrust and Settings.buffs.trackTrusts) or (partyIndex > 0 and Settings.buffs.trackAlliance)
+
+    if isTracked then
+        self.buffTracker:setMember(p.id, p.name, p.isTrust, os.time())
+
+        if p.trackedVersion ~= self.buffTracker:getVersion(p.id) then
+            local buffs, version = self.buffTracker:getBuffs(p.id)
+            p:updateBuffs(buffs)
+            p.trackedVersion = version
+        end
+    elseif p.trackedVersion then -- tracking was turned off, or an alliance member joined our party
+        self.buffTracker:removeMember(p.id)
+        p:updateBuffs({})
+        p.trackedVersion = nil
+    end
+end
+
+-- must be called regularly, handles buffs timing out
+function model:updateBuffTracker()
+    local mainPlayer = windower.ffxi.get_player()
+    if not mainPlayer then return end
+
+    local isAlive = mainPlayer.vitals and mainPlayer.vitals.hp > 0
+    self.buffTracker:update(mainPlayer.id, mainPlayer.buffs, isAlive, os.time())
 end
 
 -- gets or creates a player based on name or ID
@@ -165,8 +200,10 @@ function model:findPartyLeader(partyIndex)
 end
 
 function model:refreshFilteredBuffs()
-    for p in self.parties[0]:it() do -- alliance members do not have buff information, only iterate the main party list as a minor optimization
-        p:refreshFilteredBuffs()
+    for i = 0, 2 do
+        for p in self.parties[i]:it() do
+            p:refreshFilteredBuffs()
+        end
     end
 end
 
@@ -182,7 +219,7 @@ function model:createSetupData()
             local sj = res.jobs[math.random(1,22)].ens
 
             local setupPlayer = player.new('Player' .. tostring(i + 1), (i + 1), nil) -- model only needed for party leader lookup for trusts, can skip here
-            setupPlayer:createSetupData(j, sj, partyIndex == 0)
+            setupPlayer:createSetupData(j, sj, partyIndex == 0 or Settings.buffs.trackAlliance)
             self.parties[partyIndex][i] = setupPlayer
         end
 
@@ -238,7 +275,7 @@ function model:debugAddSetupPlayer(partyIndex)
     local sj = res.jobs[math.random(1,22)].ens
 
     local setupPlayer = player.new('Player' .. tostring(i + 1), (i + 1), nil) -- model only needed for party leader lookup for trusts, can skip here
-    setupPlayer:createSetupData(j, sj, partyIndex == 0)
+    setupPlayer:createSetupData(j, sj, partyIndex == 0 or Settings.buffs.trackAlliance)
     setupParty[i] = setupPlayer
 end
 

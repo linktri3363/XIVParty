@@ -27,8 +27,8 @@
 ]]
 
 _addon.name = 'XivParty'
-_addon.author = 'Tylas'
-_addon.version = '2.2.1'
+_addon.author = 'Tylas, Linktri'
+_addon.version = '2.3.0'
 _addon.commands = {'xp', 'xivparty'}
 
 -- windower library imports
@@ -99,6 +99,7 @@ windower.register_event('login', function()
 end)
 
 windower.register_event('logout', function()
+    model.buffTracker:clear()
     dispose()
 end)
 
@@ -122,6 +123,7 @@ windower.register_event('prerender', function()
     lastFrameTimeMsec = timeMsec
 
     Settings:update()
+    model:updateBuffTracker()
     model:updatePlayers()
 
     view:visible(isSetupEnabled or not Settings.hideSolo or not isSolo(), const.visSolo)
@@ -194,14 +196,29 @@ windower.register_event('incoming chunk',function(id,original,modified,injected,
 
                 local foundPlayer = model:getPlayer(nil, playerId, 'buffs')
                 foundPlayer:updateBuffs(buffsList)
+                foundPlayer.trackedVersion = nil -- real buff data always replaces tracked buffs
                 utils:log('Updated buffs for player with ID ' .. tostring(playerId), 1)
             end
         end
     end
 
+    if id == 0x028 then -- action
+        if next(model.buffTracker.members) then
+            model.buffTracker:handleAction(windower.packets.parse_action(original), os.time())
+        end
+    end
+
+    if id == 0x029 then -- action message
+        local targetId = original:unpack('I', 0x09)
+        local param = original:unpack('I', 0x0D)
+        local message = original:unpack('H', 0x19) % 32768
+        model.buffTracker:handleMessage(targetId, message, param, os.time())
+    end
+
     if id == 0xB then -- zoning, also happens on log out
         utils:log('Zoning...')
         isZoning = true
+        model.buffTracker:zone()
         model:clear() -- clear model only when zoning, this allows reloading the UI (for layout changes, etc) without losing party data
         if isInitialized then
             view:hide(const.visZoning)
@@ -228,6 +245,11 @@ local function showHelp()
     log('   list - shows list of currently set filters')
     log('   mode - switches between blacklist and whitelist mode (both use same filter list)')
     log('buffs <name> - shows list of currently active buffs and their IDs for a party member')
+    log('track - estimates buffs of trusts and alliance members, which the game does not send')
+    log('   trusts - toggles tracking of trusts')
+    log('   alliance - toggles tracking of alliance members')
+    log('   clear - forgets all tracked buffs')
+    log('   log - shows every tracked change in the chat log, for troubleshooting')
     log('range - display party member distances as icons or numeric values')
     log('   <near> <far> - shows a marker for each party member closer than the set distances (off or 0 to disable)')
     log('   num - numeric display mode, disables near/far markers.')
@@ -470,6 +492,23 @@ windower.register_event('addon command', function(...)
         else
             showHelp()
         end
+    elseif command == 'track' then
+        local subCommand = args[2] and string.lower(args[2])
+        if subCommand == 'trusts' or subCommand == 'trust' then
+            Settings.buffs.trackTrusts = handleCommandOnOff(Settings.buffs.trackTrusts, args[3], 'Buff tracking for trusts')
+            Settings:save()
+        elseif subCommand == 'alliance' then
+            Settings.buffs.trackAlliance = handleCommandOnOff(Settings.buffs.trackAlliance, args[3], 'Buff tracking for alliance members')
+            Settings:save()
+        elseif subCommand == 'clear' then
+            model.buffTracker:clear()
+            log('Tracked buffs cleared.')
+        elseif subCommand == 'log' then
+            local ret = handleCommandOnOff(model.buffTracker.logFunc ~= nil, args[3], 'Buff tracking log')
+            model.buffTracker.logFunc = ret and log or nil
+        else
+            showHelp()
+        end
     elseif command == 'buffs' then
         local playerName = args[2]
         local buffs
@@ -477,7 +516,7 @@ windower.register_event('addon command', function(...)
             playerName = playerName:ucfirst()
             local foundPlayer = model:findPlayer(playerName)
             if foundPlayer then
-                buffs = foundPlayer.buffs
+                buffs = foundPlayer.buffs or {}
                 log(playerName .. '\'s active buffs:')
             else
                 error('Player ' .. playerName .. ' not found.')
