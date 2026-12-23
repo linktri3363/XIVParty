@@ -199,7 +199,14 @@ end
 
 -- finds player by name, returns nil if not found
 function model:findPlayer(name)
-    return self:getPlayer(name, nil, 'findPlayer', true)
+    -- ignore case, names of trusts can have multiple capital letters (e.g. StarSibyl)
+    for ap in self.allPlayers:it() do
+        if ap.name and ap.name:lower() == name:lower() then
+            return ap
+        end
+    end
+
+    return nil
 end
 
 -- finds leader of a party, defaults to main party when no index is specified

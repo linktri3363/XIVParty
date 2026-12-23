@@ -50,7 +50,7 @@ This fork also shows buffs and debuffs of trusts and alliance members. The game 
 Being an estimate, it has limits:
 * Only effects that land while the addon is loaded and the target is in range are seen. Buffs from before that are missing until they are recast.
 * If a wear off message is missed, an icon can stay too long. It is removed after a generous timeout.
-* Cornelia's Haste aura is shown on trusts within its range, based on distance. Other auras (Geomancy, avatar's favor) and effects that are applied or removed without naming the status are not shown.
+* Auras of Brygid, Cornelia, Kupofried, Kuyin Hathdenna, Moogle, Sakura and Star Sibyl are shown on trusts within 12 yalms, based on distance. Other auras (Geomancy, avatar's favor) and effects that are applied or removed without naming the status are not shown.
 
 Use "track trusts" and "track alliance" to turn it off. If an icon is wrong, turn on "track log" and note the line shown in chat.
 

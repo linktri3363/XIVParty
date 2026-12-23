@@ -115,10 +115,17 @@ local unknownDebuffDuration = 180
 local unknownBuffDuration = 900
 
 -- Trusts with an aura. The game sends no messages for auras, so these are based on distance instead.
--- The aura affects the whole party including trusts. ownStatus is only shown on the trust itself.
+-- The aura affects the whole party including trusts. Names are spelled like in the party list, values are status IDs.
 local auraTrusts = {
-    ['Cornelia'] = { status = 580, ownStatus = 612 } -- Haste (geomancy version), Colure Active
+    ['Brygid'] = 548, -- CHR Boost
+    ['Cornelia'] = 580, -- Haste
+    ['Kupofried'] = 249, -- Dedication
+    ['KuyinHathdenna'] = 553, -- Accuracy Boost
+    ['Moogle'] = 541, -- Refresh
+    ['Sakura'] = 539, -- Regen
+    ['StarSibyl'] = 551 -- Magic Atk. Boost
 }
+local statusColureActive = 612 -- only shown on the trust with the aura
 local auraRange = 12.5 -- yalms, 12 plus a bit for the size of the target
 local auraRangeLeave = 13 -- slightly larger, prevents flickering at the edge
 
@@ -532,7 +539,7 @@ end
 
 -- @param positions table of main party members, key: ID, value: { name, x, y, alive }
 function tracker:updateAuras(positions)
-    for auraName, aura in pairs(auraTrusts) do
+    for auraName, auraStatus in pairs(auraTrusts) do
         local source
         for id, position in pairs(positions) do
             local member = self.members[id]
@@ -558,8 +565,8 @@ function tracker:updateAuras(positions)
                 end
             end
 
-            self:setAura(member, key, aura.status, active, '[aura]')
-            self:setAura(member, key .. 'own', aura.ownStatus, source ~= nil and position == source, '[aura]')
+            self:setAura(member, key, auraStatus, active, '[aura]')
+            self:setAura(member, key .. 'own', statusColureActive, source ~= nil and position == source, '[aura]')
         end
     end
 end

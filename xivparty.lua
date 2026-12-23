@@ -28,7 +28,7 @@
 
 _addon.name = 'XivParty'
 _addon.author = 'Tylas, Linktri'
-_addon.version = '2.3.1'
+_addon.version = '2.3.2'
 _addon.commands = {'xp', 'xivparty'}
 
 -- windower library imports
@@ -516,6 +516,7 @@ windower.register_event('addon command', function(...)
             playerName = playerName:ucfirst()
             local foundPlayer = model:findPlayer(playerName)
             if foundPlayer then
+                playerName = foundPlayer.name
                 buffs = foundPlayer.buffs or {}
                 log(playerName .. '\'s active buffs:')
             else
