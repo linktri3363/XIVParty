@@ -123,6 +123,22 @@ function model:updateBuffTracker()
 
     local isAlive = mainPlayer.vitals and mainPlayer.vitals.hp > 0
     self.buffTracker:update(mainPlayer.id, mainPlayer.buffs, isAlive, os.time())
+
+    -- auras of trusts, distances only need to be checked occasionally
+    local now = os.time()
+    if self.lastAuraUpdate ~= now then
+        self.lastAuraUpdate = now
+
+        local party = windower.ffxi.get_party()
+        local positions = {}
+        for i = 0, 5 do
+            local member = party and party['p' .. i]
+            if member and member.mob and member.mob.x and member.mob.y then
+                positions[member.mob.id] = { name = member.name, x = member.mob.x, y = member.mob.y, alive = member.hpp > 0 }
+            end
+        end
+        self.buffTracker:updateAuras(positions)
+    end
 end
 
 -- gets or creates a player based on name or ID

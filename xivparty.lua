@@ -28,7 +28,7 @@
 
 _addon.name = 'XivParty'
 _addon.author = 'Tylas, Linktri'
-_addon.version = '2.3.0'
+_addon.version = '2.3.1'
 _addon.commands = {'xp', 'xivparty'}
 
 -- windower library imports

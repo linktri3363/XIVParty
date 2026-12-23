@@ -114,6 +114,14 @@ local durationGrace = 10 -- seconds
 local unknownDebuffDuration = 180
 local unknownBuffDuration = 900
 
+-- Trusts with an aura. The game sends no messages for auras, so these are based on distance instead.
+-- The aura affects the whole party including trusts. ownStatus is only shown on the trust itself.
+local auraTrusts = {
+    ['Cornelia'] = { status = 580, ownStatus = 612 } -- Haste (geomancy version), Colure Active
+}
+local auraRange = 12.5 -- yalms, 12 plus a bit for the size of the target
+local auraRangeLeave = 13 -- slightly larger, prevents flickering at the edge
+
 local memberTimeout = 120 -- forget members not seen for this long
 local sharedDelay = 3 -- seconds our own buffs must be missing a shared song before it is removed from others
 
@@ -502,6 +510,57 @@ function tracker:handleMessage(targetId, message, param, now)
         self:lose(member, param, info)
     elseif msgGain[message] and message ~= 203 then -- 203 is also used when a command fails because of a status
         self:gain(member, param, { kind = 'effect' }, now, info)
+    end
+end
+
+-- auras -----------------------------------------------------------------------------------------
+
+function tracker:setAura(member, key, status, active, info)
+    for i, entry in ipairs(member.entries) do
+        if entry.key == key then
+            if not active then self:removeAt(member, i, info) end
+            return
+        end
+    end
+
+    if active then
+        member.entries[#member.entries + 1] = { key = key, status = status, kind = 'aura', expires = math.huge }
+        self:touch(member)
+        self:log(member, '+', status, info)
+    end
+end
+
+-- @param positions table of main party members, key: ID, value: { name, x, y, alive }
+function tracker:updateAuras(positions)
+    for auraName, aura in pairs(auraTrusts) do
+        local source
+        for id, position in pairs(positions) do
+            local member = self.members[id]
+            if position.name == auraName and position.alive and member and member.isTrust then
+                source = position
+            end
+        end
+
+        local key = 'aura' .. auraName
+        for id, member in pairs(self.members) do
+            local position = positions[id]
+            local active = false
+
+            if source and position and position.alive then
+                local dx, dy = position.x - source.x, position.y - source.y
+                local distance = math.sqrt(dx * dx + dy * dy)
+
+                active = distance <= auraRange
+                if not active and distance <= auraRangeLeave then -- keep it if we already have it
+                    for _, entry in ipairs(member.entries) do
+                        if entry.key == key then active = true end
+                    end
+                end
+            end
+
+            self:setAura(member, key, aura.status, active, '[aura]')
+            self:setAura(member, key .. 'own', aura.ownStatus, source ~= nil and position == source, '[aura]')
+        end
     end
 end
 
