@@ -1,12 +1,18 @@
+> [!CAUTION]
+> # 🛑 DO NOT CONTACT ME IN GAME ABOUT THIRD-PARTY CONTENT OR ADD-ONS 🛑
+> **This means no tells, no party chat, no linkshell chat. Do not bring it up in game at all.**
+
 # XivParty
 A party list addon for Windower 4.
+
+Linktri's fork of [XivParty](https://github.com/Tylas11/XivParty) by Tylas. It adds buffs and debuffs on trusts and alliance members.
 
 Shows party members' HP/MP/TP, main job, sub job and current buffs. Buffs can be filtered and are sorted debuffs before buffs for easier visibility. Distance to party members is indicated by dimming HP bars when out of casting or targeting range.
 
 ![Screenshot](https://i.imgur.com/ZVwmwCW.jpg) ![Screenshot2](https://i.imgur.com/58j2zMk.jpg)
 
 ## Installation
-* Download the [latest release](https://github.com/Tylas11/XivParty/releases) and extract it to Windower4/addons
+* Clone this repo into Windower4/addons, or click **Code > Download ZIP** and extract it there. The folder must be named `XivParty`
 * Load using "//lua load xivparty" in the chat window
 * To load the addon automatically when the game starts, edit Windower4/scripts/init.txt and add "lua load xivparty" at the end
 * RECOMMENDED: Download and install the free font "[Grammara](https://www.fontspace.com/grammara-font-f4454)" for a more authentic FF14 look of the numbers (restart Windower afterwards, or it won't find the newly installed font)
